@@ -115,41 +115,47 @@ h1{font-size:clamp(28px,4vw,43px);font-weight:400;font-style:italic;margin:0;col
   </section>
   <div class="footer">take a break, listen to something nice ♡</div>
 </div>
-<div class="note">Scegli una traccia e aprila su YouTube per ascoltarla: il player Notion non riproduce audio.</div>
+<div class="note">Ascolta qui e apri la stessa traccia su YouTube, riprendendo dal punto raggiunto.</div>
+<div id="youtube-player" aria-hidden="true" style="position:fixed;width:1px;height:1px;left:-10000px;top:-10000px"></div>
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const deck=document.getElementById('deck'), play=document.getElementById('play');
-let selected=0, mode='instrumental';
-const covers=[...document.querySelectorAll('.cover')];
-const playlistId='PLejMxekmc4Rk';
+let selected=0, mode='instrumental', playing=false, yt=null, ytReady=false;
+const covers=[...document.querySelectorAll('.cover')], playlistId='PLejMxekmc4Rk';
 const audioSources={
  instrumental:{id:'ILpkhgEFGVI',index:1,title:'slow nights.',subtitle:'a soundtrack for studying',label:'Instrumental　•　Side A'},
  noise:{id:'nMfPqeZjc2c',index:2,title:'soft white noise.',subtitle:'a quiet background for focus',label:'White Noise　•　Side B'}
 };
-function youtubeUrl(){const t=audioSources[mode];return `https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}`;}
-function openOnYouTube(){window.open(youtubeUrl(),'_blank','noopener');}
+function youtubeUrl(time=0){const t=audioSources[mode];return `https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}&t=${Math.max(0,Math.floor(time))}s`;}
 function updateTrack(){
  const t=audioSources[mode];
  document.getElementById('trackTitle').textContent=t.title;
  document.getElementById('trackSubtitle').textContent=t.subtitle;
  document.getElementById('trackType').textContent=t.label;
- document.getElementById('open-youtube').href=youtubeUrl();
+ document.getElementById('open-youtube').href=youtubeUrl(ytReady&&yt?yt.getCurrentTime():0);
 }
-document.getElementById('open-youtube').addEventListener('click',function(e){
- e.preventDefault();
- openOnYouTube();
-});
-play.addEventListener('click',openOnYouTube);
+function setPlaying(v){
+ playing=v;deck.classList.toggle('playing',v);play.textContent=v?'Ⅱ':'▶';
+ if(!ytReady||!yt)return;
+ if(v){if(yt.getVideoData().video_id!==audioSources[mode].id)yt.loadVideoById(audioSources[mode].id);else yt.playVideo();}
+ else yt.pauseVideo();
+}
+function openOnYouTube(){
+ const seconds=ytReady&&yt?yt.getCurrentTime():0;
+ const tab=window.open(youtubeUrl(seconds),'_blank');
+ if(tab)setPlaying(false);
+}
+document.getElementById('open-youtube').addEventListener('click',e=>{e.preventDefault();openOnYouTube();});
+play.addEventListener('click',()=>setPlaying(!playing));
 function selectCover(i){
- selected=(i+covers.length)%covers.length;
- mode=covers[selected].dataset.mode;
+ selected=(i+covers.length)%covers.length;mode=covers[selected].dataset.mode;
  covers.forEach((c,n)=>c.setAttribute('aria-pressed',String(n===selected)));
- deck.classList.remove('playing');
- play.textContent='▶';
- updateTrack();
+ setPlaying(false);if(ytReady&&yt)yt.loadVideoById(audioSources[mode].id);updateTrack();
 }
 covers.forEach((c,i)=>c.addEventListener('click',()=>selectCover(i)));
 document.getElementById('next').addEventListener('click',()=>selectCover(selected+1));
 document.getElementById('prev').addEventListener('click',()=>selectCover(selected-1));
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('youtube-player',{height:'1',width:'1',videoId:audioSources[mode].id,playerVars:{autoplay:0,controls:0,playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;updateTrack();},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){playing=true;deck.classList.add('playing');play.textContent='Ⅱ';}if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){playing=false;deck.classList.remove('playing');play.textContent='▶';}}}});};
 updateTrack();
 </script>
 </body></html>
