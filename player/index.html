@@ -126,13 +126,21 @@ const audioSources={
  instrumental:{id:'ILpkhgEFGVI',index:1,title:'slow nights.',subtitle:'a soundtrack for studying',label:'Instrumental　•　Side A'},
  noise:{id:'nMfPqeZjc2c',index:2,title:'soft white noise.',subtitle:'a quiet background for focus',label:'White Noise　•　Side B'}
 };
-function youtubeUrl(time=0){const t=audioSources[mode];return `https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}&t=${Math.max(0,Math.floor(time))}s`;}
+function currentTrackTime(){
+ if(!ytReady||!yt)return 0;
+ const t=Number(yt.getCurrentTime());
+ return Number.isFinite(t)&&t>0?Math.floor(t):0;
+}
+function youtubeUrl(time=0){
+ const t=audioSources[mode],seconds=Math.max(0,Math.floor(Number(time)||0));
+ return `https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}&t=${seconds}s`;
+}
 function updateTrack(){
  const t=audioSources[mode];
  document.getElementById('trackTitle').textContent=t.title;
  document.getElementById('trackSubtitle').textContent=t.subtitle;
  document.getElementById('trackType').textContent=t.label;
- document.getElementById('open-youtube').href=youtubeUrl(ytReady&&yt?yt.getCurrentTime():0);
+ document.getElementById('open-youtube').href=youtubeUrl(currentTrackTime());
 }
 function setPlaying(v){
  playing=v;deck.classList.toggle('playing',v);play.textContent=v?'Ⅱ':'▶';
@@ -141,9 +149,14 @@ function setPlaying(v){
  else yt.pauseVideo();
 }
 function openOnYouTube(){
- const seconds=ytReady&&yt?yt.getCurrentTime():0;
- const tab=window.open(youtubeUrl(seconds),'_blank');
- if(tab)setPlaying(false);
+ // Read the timestamp at the exact moment of the click, not from a stale link.
+ const seconds=currentTrackTime();
+ const url=youtubeUrl(seconds);
+ const tab=window.open(url,'_blank');
+ if(tab){
+   setPlaying(false);
+   if(ytReady&&yt){try{yt.pauseVideo();}catch(e){}}
+ }
 }
 document.getElementById('open-youtube').addEventListener('click',e=>{e.preventDefault();openOnYouTube();});
 play.addEventListener('click',()=>setPlaying(!playing));
@@ -156,6 +169,16 @@ covers.forEach((c,i)=>c.addEventListener('click',()=>selectCover(i)));
 document.getElementById('next').addEventListener('click',()=>selectCover(selected+1));
 document.getElementById('prev').addEventListener('click',()=>selectCover(selected-1));
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('youtube-player',{height:'1',width:'1',videoId:audioSources[mode].id,playerVars:{autoplay:0,controls:0,playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;updateTrack();},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){playing=true;deck.classList.add('playing');play.textContent='Ⅱ';}if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){playing=false;deck.classList.remove('playing');play.textContent='▶';}}}});};
+// Stop the embedded audio when this page is closed or navigated away from.
+function stopAudioOnExit(){
+ if(ytReady&&yt){try{yt.pauseVideo();yt.stopVideo();}catch(e){}}
+ playing=false;
+}
+window.addEventListener('pagehide',stopAudioOnExit);
+window.addEventListener('beforeunload',stopAudioOnExit);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden')stopAudioOnExit();
+});
 updateTrack();
 </script>
 </body></html>
