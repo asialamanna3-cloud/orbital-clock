@@ -127,18 +127,26 @@ const audioSources={
  instrumental:{id:'ILpkhgEFGVI',index:1,title:'slow nights.',subtitle:'a soundtrack for studying',label:'Instrumental　•　Side A'},
  noise:{id:'nMfPqeZjc2c',index:2,title:'soft white noise.',subtitle:'a quiet background for focus',label:'White Noise　•　Side B'}
 };
+const syncChannel=new BroadcastChannel('study-player-sync');
+let syncWindow=null,syncConnected=false,remoteTime=0,remoteDuration=0;
 function updateYouTubeLink(){const t=audioSources[mode];document.getElementById('open-youtube').href=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}`;}
 document.getElementById('open-youtube').addEventListener('click',function(e){
  e.preventDefault();
- const t=audioSources[mode];
- const seconds=(ytReady&&yt&&typeof yt.getCurrentTime==='function')?Math.max(0,Math.floor(yt.getCurrentTime())):0;
- const url=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}&t=${seconds}s`;
- window.open(url,'_blank','noopener');
+ syncWindow=window.open('https://asialamanna3-cloud.github.io/orbital-clock/player/sync.html','studyYoutubePlayer','width=900,height=650,resizable=yes');
+ if(syncWindow){syncConnected=true;setTimeout(sendFullSync,700);}
 });
+function sendFullSync(){if(!syncConnected)return;syncChannel.postMessage({type:'sync',from:'notion',mode,time:ytReady&&yt?yt.getCurrentTime():0,playing});}
+syncChannel.onmessage=function(e){
+ const m=e.data;if(!m||m.from==='notion')return;
+ if(m.type==='popup-ready'){syncConnected=true;if(ytReady&&yt)yt.pauseVideo();sendFullSync();}
+ if(m.type==='popup-state'){playing=!!m.playing;deck.classList.toggle('playing',playing);play.textContent=playing?'Ⅱ':'▶';}
+ if(m.type==='popup-time'){remoteTime=m.time||0;remoteDuration=m.duration||0;}
+};
 
 function updateTrack(){const t=audioSources[mode];document.getElementById('trackTitle').textContent=t.title;document.getElementById('trackSubtitle').textContent=t.subtitle;document.getElementById('trackType').textContent=t.label;updateYouTubeLink();}
 function setPlaying(v){
  playing=v;deck.classList.toggle('playing',v);play.textContent=v?'Ⅱ':'▶';
+ if(syncConnected){syncChannel.postMessage({type:v?'play':'pause',from:'notion'});if(ytReady&&yt)yt.pauseVideo();return;}
  if(!ytReady)return;
  if(v){yt.loadVideoById(audioSources[mode].id);yt.playVideo();}else{yt.pauseVideo();}
 }
@@ -156,6 +164,7 @@ function selectCover(i){
  covers.forEach((c,n)=>c.setAttribute('aria-pressed',String(n===selected)));
  updateTrack();
  setPlaying(false);deck.classList.remove('playing');void deck.offsetWidth;
+ if(syncConnected){syncChannel.postMessage({type:'select',from:'notion',mode,playing:false});if(ytReady&&yt)yt.pauseVideo();}
 }
 covers.forEach((c,i)=>c.addEventListener('click',()=>selectCover(i)));
 document.getElementById('next').addEventListener('click',()=>selectCover(selected+1));
