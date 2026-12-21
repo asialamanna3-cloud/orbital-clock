@@ -132,6 +132,8 @@ let syncWindow=null,syncConnected=false,remoteTime=0,remoteDuration=0;
 function updateYouTubeLink(){const t=audioSources[mode];document.getElementById('open-youtube').href=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}`;}
 document.getElementById('open-youtube').addEventListener('click',function(e){
  e.preventDefault();
+ // Stop the hidden Notion audio immediately: YouTube popup becomes the only audio source.
+ if(ytReady&&yt){try{yt.pauseVideo();}catch(err){}}
  syncWindow=window.open('https://asialamanna3-cloud.github.io/orbital-clock/player/sync.html','studyYoutubePlayer','width=900,height=650,resizable=yes');
  if(syncWindow){syncConnected=true;setTimeout(sendFullSync,700);}
 });
