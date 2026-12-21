@@ -128,6 +128,13 @@ const audioSources={
  noise:{id:'nMfPqeZjc2c',index:2,title:'soft white noise.',subtitle:'a quiet background for focus',label:'White Noise　•　Side B'}
 };
 function updateYouTubeLink(){const t=audioSources[mode];document.getElementById('open-youtube').href=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}`;}
+document.getElementById('open-youtube').addEventListener('click',function(e){
+ e.preventDefault();
+ const t=audioSources[mode];
+ const seconds=(ytReady&&yt&&typeof yt.getCurrentTime==='function')?Math.max(0,Math.floor(yt.getCurrentTime())):0;
+ const url=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}&t=${seconds}s`;
+ window.open(url,'_blank','noopener');
+});
 
 function updateTrack(){const t=audioSources[mode];document.getElementById('trackTitle').textContent=t.title;document.getElementById('trackSubtitle').textContent=t.subtitle;document.getElementById('trackType').textContent=t.label;updateYouTubeLink();}
 function setPlaying(v){
