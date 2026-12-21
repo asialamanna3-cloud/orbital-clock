@@ -115,70 +115,54 @@ h1{font-size:clamp(28px,4vw,43px);font-weight:400;font-style:italic;margin:0;col
   </section>
   <div class="footer">take a break, listen to something nice ♡</div>
 </div>
-<div class="note">Ascolta qui e apri la stessa traccia su YouTube, riprendendo dal punto raggiunto.</div>
+<div class="note">YouTube audio · scegli un ascolto e premi play per iniziare.</div>
 <div id="youtube-player" aria-hidden="true" style="position:fixed;width:1px;height:1px;left:-10000px;top:-10000px"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const deck=document.getElementById('deck'), play=document.getElementById('play');
-let selected=0, mode='instrumental', playing=false, yt=null, ytReady=false;
-const covers=[...document.querySelectorAll('.cover')], playlistId='PLejMxekmc4Rk';
+let playing=false, selected=0, mode='instrumental', yt=null, ytReady=false;
+const covers=[...document.querySelectorAll('.cover')], modes=[...document.querySelectorAll('.mode')];
+const playlistId='PLejMxekmc4Rk';
 const audioSources={
  instrumental:{id:'ILpkhgEFGVI',index:1,title:'slow nights.',subtitle:'a soundtrack for studying',label:'Instrumental　•　Side A'},
  noise:{id:'nMfPqeZjc2c',index:2,title:'soft white noise.',subtitle:'a quiet background for focus',label:'White Noise　•　Side B'}
 };
-function currentTrackTime(){
- if(!ytReady||!yt)return 0;
- const t=Number(yt.getCurrentTime());
- return Number.isFinite(t)&&t>0?Math.floor(t):0;
-}
-function youtubeUrl(time=0){
- const t=audioSources[mode],seconds=Math.max(0,Math.floor(Number(time)||0));
- return `https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}&t=${seconds}s`;
-}
-function updateTrack(){
+function updateYouTubeLink(){const t=audioSources[mode];document.getElementById('open-youtube').href=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}`;}
+document.getElementById('open-youtube').addEventListener('click',function(e){
+ e.preventDefault();
  const t=audioSources[mode];
- document.getElementById('trackTitle').textContent=t.title;
- document.getElementById('trackSubtitle').textContent=t.subtitle;
- document.getElementById('trackType').textContent=t.label;
- document.getElementById('open-youtube').href=youtubeUrl(currentTrackTime());
-}
+ const seconds=(ytReady&&yt&&typeof yt.getCurrentTime==='function')?Math.max(0,Math.floor(yt.getCurrentTime())):0;
+ const url=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}&t=${seconds}s`;
+ window.open(url,'_blank','noopener');
+});
+
+function updateTrack(){const t=audioSources[mode];document.getElementById('trackTitle').textContent=t.title;document.getElementById('trackSubtitle').textContent=t.subtitle;document.getElementById('trackType').textContent=t.label;updateYouTubeLink();}
 function setPlaying(v){
  playing=v;deck.classList.toggle('playing',v);play.textContent=v?'Ⅱ':'▶';
- if(!ytReady||!yt)return;
- if(v){if(yt.getVideoData().video_id!==audioSources[mode].id)yt.loadVideoById(audioSources[mode].id);else yt.playVideo();}
- else yt.pauseVideo();
+ if(!ytReady)return;
+ if(v){yt.loadVideoById(audioSources[mode].id);yt.playVideo();}else{yt.pauseVideo();}
 }
-function openOnYouTube(){
- // Read the timestamp at the exact moment of the click, not from a stale link.
- const seconds=currentTrackTime();
- const url=youtubeUrl(seconds);
- const tab=window.open(url,'_blank');
- if(tab){
-   setPlaying(false);
-   if(ytReady&&yt){try{yt.pauseVideo();}catch(e){}}
- }
-}
-document.getElementById('open-youtube').addEventListener('click',e=>{e.preventDefault();openOnYouTube();});
+updateYouTubeLink();
+window.onYouTubeIframeAPIReady=function(){
+ yt=new YT.Player('youtube-player',{height:'1',width:'1',videoId:audioSources[mode].id,
+ playerVars:{autoplay:0,controls:0,playsinline:1,rel:0},
+ events:{onReady:()=>{ytReady=true;},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)setPlaying(false);}}});
+};
 play.addEventListener('click',()=>setPlaying(!playing));
 function selectCover(i){
- selected=(i+covers.length)%covers.length;mode=covers[selected].dataset.mode;
+ selected=(i+covers.length)%covers.length;
+ const chosen=covers[selected];
+ mode=chosen.dataset.mode;
  covers.forEach((c,n)=>c.setAttribute('aria-pressed',String(n===selected)));
- setPlaying(false);if(ytReady&&yt)yt.loadVideoById(audioSources[mode].id);updateTrack();
+ updateTrack();
+ setPlaying(false);deck.classList.remove('playing');void deck.offsetWidth;
 }
 covers.forEach((c,i)=>c.addEventListener('click',()=>selectCover(i)));
 document.getElementById('next').addEventListener('click',()=>selectCover(selected+1));
-document.getElementById('prev').addEventListener('click',()=>selectCover(selected-1));
-window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('youtube-player',{height:'1',width:'1',videoId:audioSources[mode].id,playerVars:{autoplay:0,controls:0,playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;updateTrack();},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){playing=true;deck.classList.add('playing');play.textContent='Ⅱ';}if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){playing=false;deck.classList.remove('playing');play.textContent='▶';}}}});};
-// Stop the embedded audio when this page is closed or navigated away from.
-function stopAudioOnExit(){
- if(ytReady&&yt){try{yt.pauseVideo();yt.stopVideo();}catch(e){}}
- playing=false;
-}
+// Ferma l'audio solo quando la pagina Notion viene davvero chiusa, non quando si passa a YouTube.
+function stopAudioOnExit(){if(ytReady&&yt){try{yt.pauseVideo();yt.stopVideo();}catch(e){}}}
 window.addEventListener('pagehide',stopAudioOnExit);
 window.addEventListener('beforeunload',stopAudioOnExit);
-document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='hidden')stopAudioOnExit();
-});
-updateTrack();
+document.getElementById('prev').addEventListener('click',()=>selectCover(selected-1));
 </script>
 </body></html>
