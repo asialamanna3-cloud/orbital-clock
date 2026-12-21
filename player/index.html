@@ -77,15 +77,9 @@ h1{font-size:clamp(28px,4vw,43px);font-weight:400;font-style:italic;margin:0;col
     <div class="collection-head">✦ Choose a record</div>
     <div class="bottom">
       <div class="covers">
-        <button class="cover" data-title="ambient dreams" data-sub="soft piano · no lyrics" aria-pressed="true"><span>ambient<br>dreams</span></button>
-        <button class="cover" data-title="night vibes" data-sub="quiet nights · deep focus" aria-pressed="false"><span>night<br>vibes</span></button>
-        <button class="cover" data-title="piano sessions" data-sub="gentle piano for long study hours" aria-pressed="false"><span>piano<br>sessions</span></button>
-        <button class="cover" data-title="ocean breeze" data-sub="calm waves · soft ambience" aria-pressed="false"><span>ocean<br>breeze</span></button>
+        <button class="cover" data-mode="instrumental" data-title="slow nights." data-sub="calm piano · deep focus" aria-pressed="true"><span>slow<br>nights.</span></button>
+        <button class="cover" data-mode="noise" data-title="soft white noise." data-sub="a quiet background for focus" aria-pressed="false"><span>soft white<br>noise.</span></button>
       </div>
-      <div class="modes">
-        <button class="mode active" data-mode="instrumental">♫ Instrumental</button>
-        <button class="mode" data-mode="noise">☁ White Noise</button>
-              </div>
     </div>
   </section>
   <div class="footer">take a break, listen to something nice ♡</div>
@@ -119,17 +113,14 @@ window.onYouTubeIframeAPIReady=function(){
 play.addEventListener('click',()=>setPlaying(!playing));
 function selectCover(i){
  selected=(i+covers.length)%covers.length;
+ const chosen=covers[selected];
+ mode=chosen.dataset.mode;
  covers.forEach((c,n)=>c.setAttribute('aria-pressed',String(n===selected)));
- document.getElementById('trackTitle').textContent=covers[selected].dataset.title+'.';
- document.getElementById('trackSubtitle').textContent=covers[selected].dataset.sub;
- if(playing&&ytReady)yt.pauseVideo();
- setPlaying(false);deck.classList.remove('playing');void deck.offsetWidth;setTimeout(()=>setPlaying(true),650);
+ updateTrack();
+ setPlaying(false);deck.classList.remove('playing');void deck.offsetWidth;
 }
 covers.forEach((c,i)=>c.addEventListener('click',()=>selectCover(i)));
 document.getElementById('next').addEventListener('click',()=>selectCover(selected+1));
 document.getElementById('prev').addEventListener('click',()=>selectCover(selected-1));
-modes.forEach(b=>b.addEventListener('click',()=>{
- mode=b.dataset.mode;modes.forEach(x=>x.classList.toggle('active',x===b));updateTrack();setPlaying(false);
-}));
 </script>
 </body></html>
