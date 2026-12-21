@@ -25,6 +25,8 @@ h1{font-size:clamp(28px,4vw,43px);font-weight:400;font-style:italic;margin:0;col
 .times{display:flex;justify-content:space-between;font-size:12px;color:var(--beige);margin-top:-10px}
 .controls{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .ctrl{border:0;background:transparent;color:var(--beige);font-size:22px;cursor:pointer;padding:7px}
+.youtube-open{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:8px;padding:10px 16px;border:1px solid var(--blue);border-radius:24px;background:transparent;color:var(--cream);font:11px Georgia,serif;letter-spacing:.13em;text-decoration:none;transition:background .2s,color .2s}
+.youtube-open:hover{background:var(--blue);color:var(--navy)}
 .play{width:58px;height:58px;border-radius:50%;background:var(--blue);color:var(--navy);font-size:22px}
 .collection{padding:20px 24px 18px;border-top:1px solid #53677e}
 .collection-head{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--beige);margin-bottom:15px}
@@ -68,6 +70,7 @@ h1{font-size:clamp(28px,4vw,43px);font-weight:400;font-style:italic;margin:0;col
         <button class="ctrl" id="play" aria-label="Play o pausa">▶</button>
         <button class="ctrl" id="next" aria-label="Successivo">↷</button>
       </div>
+      <a class="youtube-open" id="open-youtube" href="https://www.youtube.com/watch?v=ILpkhgEFGVI&list=PLejMxekmc4Rk&index=1" target="_blank" rel="noopener">OPEN ON YOUTUBE ↗</a>
     </div>
   </section>
   <section class="collection">
@@ -82,8 +85,7 @@ h1{font-size:clamp(28px,4vw,43px);font-weight:400;font-style:italic;margin:0;col
       <div class="modes">
         <button class="mode active" data-mode="instrumental">♫ Instrumental</button>
         <button class="mode" data-mode="noise">☁ White Noise</button>
-        <button class="mode" data-mode="ocean">〰 Ocean Waves</button>
-      </div>
+              </div>
     </div>
   </section>
   <div class="footer">take a break, listen to something nice ♡</div>
@@ -95,17 +97,20 @@ h1{font-size:clamp(28px,4vw,43px);font-weight:400;font-style:italic;margin:0;col
 const deck=document.getElementById('deck'), play=document.getElementById('play');
 let playing=false, selected=0, mode='instrumental', yt=null, ytReady=false;
 const covers=[...document.querySelectorAll('.cover')], modes=[...document.querySelectorAll('.mode')];
+const playlistId='PLejMxekmc4Rk';
 const audioSources={
- instrumental:{id:'ILpkhgEFGVI',title:'slow nights.',subtitle:'a soundtrack for studying',label:'Instrumental　•　Side A'},
- noise:{id:'nMfPqeZjc2c',title:'soft white noise.',subtitle:'a quiet background for focus',label:'White Noise　•　Side B'},
- ocean:{id:'WHPEKLQID4U',title:'ocean waves.',subtitle:'the sound of the sea',label:'Ocean Waves　•　Side C'}
+ instrumental:{id:'ILpkhgEFGVI',index:1,title:'slow nights.',subtitle:'a soundtrack for studying',label:'Instrumental　•　Side A'},
+ noise:{id:'nMfPqeZjc2c',index:2,title:'soft white noise.',subtitle:'a quiet background for focus',label:'White Noise　•　Side B'}
 };
-function updateTrack(){const t=audioSources[mode];document.getElementById('trackTitle').textContent=t.title;document.getElementById('trackSubtitle').textContent=t.subtitle;document.getElementById('trackType').textContent=t.label;}
+function updateYouTubeLink(){const t=audioSources[mode];document.getElementById('open-youtube').href=`https://www.youtube.com/watch?v=${t.id}&list=${playlistId}&index=${t.index}`;}
+
+function updateTrack(){const t=audioSources[mode];document.getElementById('trackTitle').textContent=t.title;document.getElementById('trackSubtitle').textContent=t.subtitle;document.getElementById('trackType').textContent=t.label;updateYouTubeLink();}
 function setPlaying(v){
  playing=v;deck.classList.toggle('playing',v);play.textContent=v?'Ⅱ':'▶';
  if(!ytReady)return;
  if(v){yt.loadVideoById(audioSources[mode].id);yt.playVideo();}else{yt.pauseVideo();}
 }
+updateYouTubeLink();
 window.onYouTubeIframeAPIReady=function(){
  yt=new YT.Player('youtube-player',{height:'1',width:'1',videoId:audioSources[mode].id,
  playerVars:{autoplay:0,controls:0,playsinline:1,rel:0},
